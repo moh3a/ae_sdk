@@ -6,6 +6,7 @@ This repository contains a TypeScript implementation of the AliExpress SDK and i
 
 - Ensure that every change builds and tests the .NET solution.
 - Run `dotnet build` and `dotnet test` before committing.
+- After making changes, add or update unit tests to maintain and improve coverage over time.
 
 ## NopCommerce Plugin Implementation Plan
 - [ ] Review the provided documentation on writing NopCommerce plugins and the Visual Studio template structure to capture required conventions and extension points.
