@@ -9,6 +9,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AliExpressSdk", "dotnet\Ali
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AliExpressSdk.Tests", "dotnet\AliExpressSdk.Tests\AliExpressSdk.Tests.csproj", "{5C6E9E68-3619-4C76-A976-6A6BB38BC4F2}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AliExpressSdk.ConsoleHarness", "dotnet\AliExpressSdk.ConsoleHarness\AliExpressSdk.ConsoleHarness.csproj", "{DB6E8D4D-D753-435F-9B6D-9783966C9F3C}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -26,9 +28,14 @@ Global
 		{5C6E9E68-3619-4C76-A976-6A6BB38BC4F2}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{5C6E9E68-3619-4C76-A976-6A6BB38BC4F2}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{5C6E9E68-3619-4C76-A976-6A6BB38BC4F2}.Release|Any CPU.Build.0 = Release|Any CPU
+		{DB6E8D4D-D753-435F-9B6D-9783966C9F3C}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{DB6E8D4D-D753-435F-9B6D-9783966C9F3C}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{DB6E8D4D-D753-435F-9B6D-9783966C9F3C}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{DB6E8D4D-D753-435F-9B6D-9783966C9F3C}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{BA27C6F7-3935-43A5-8EDB-F26F43ED0A2C} = {1CA53CC0-F2D2-4468-82AB-2C4BEB1B9224}
 		{5C6E9E68-3619-4C76-A976-6A6BB38BC4F2} = {1CA53CC0-F2D2-4468-82AB-2C4BEB1B9224}
+		{DB6E8D4D-D753-435F-9B6D-9783966C9F3C} = {1CA53CC0-F2D2-4468-82AB-2C4BEB1B9224}
 	EndGlobalSection
 EndGlobal

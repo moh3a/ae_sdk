@@ -1,4 +1,4 @@
-# AliExpress SDK ![npm version](https://img.shields.io/npm/v/ae_sdk?label=)
+# AliExpress SDK (.NET Port) ![npm version](https://img.shields.io/npm/v/ae_sdk?label=)
 
 ![Typescript](https://img.shields.io/badge/-TypeScript-007ACC?style=flat-square&logo=typescript&logoColor=white)
 ![CI](https://img.shields.io/github/actions/workflow/status/moh3a/ae_sdk/main.yml?logo=githubactions&logoColor=white&label=CI)
@@ -9,11 +9,24 @@
 
 A simple, lightweight, and fully type-safe SDK for the AliExpress Open Platform APIs. Supports System Authentication, Dropshipping, and Affiliate APIs.
 
+This repository contains the original TypeScript implementation published to npm **and** a .NET 8 port that mirrors the same API surface for C# developers. Both implementations share the same intent: provide a pragmatic, well-tested toolkit for working with the AliExpress Open Platform.
+
+## 🧱 Project Structure
+
+| Folder | Description |
+| ------ | ----------- |
+| `src/` | TypeScript source for the npm package. |
+| `dotnet/AliExpressSdk` | Core .NET SDK that ports the TypeScript features to C#. |
+| `dotnet/AliExpressSdk.Tests` | xUnit test suite with Coverlet coverage collection. |
+| `dotnet/AliExpressSdk.ConsoleHarness` | Console-based harness for manual and integration testing against live AliExpress APIs. |
+
+The solution file `AliExpressDotnetSdk.sln` ties the .NET projects together for local development, automated tests, and packaging.
+
 ## 📖 Overview
 
 AliExpress has completely migrated their services from the legacy [Taobao Open Platform](https://developers.aliexpress.com) to the new [Open Platform for International Developers](https://openservice.aliexpress.com). While this update brought significant improvements, [they have yet to release an official Node.js SDK](https://openservice.aliexpress.com/doc/doc.htm?nodeId=27493&docId=118729#/?docId=1371) for the new platform.
 
-This unofficial SDK bridges that gap by providing a simple, consistent interface for Node.js developers to interact with AliExpress APIs.
+This unofficial SDK bridges that gap by providing a simple, consistent interface for Node.js developers **and** a faithful .NET port so that teams can choose whichever stack best suits their integration requirements.
 
 ## ✨ Features
 
@@ -137,6 +150,35 @@ All API methods return a consistent response structure:
   error: {} // JavaScript Error object if applicable
 }
 ```
+
+## 🧪 .NET Integration Harness
+
+Use the console harness to exercise live API calls without having to write a bespoke application. The harness reads credentials from environment variables and accepts request parameters via command-line arguments or a JSON payload file.
+
+```bash
+export AE_APP_KEY="your_app_key"
+export AE_APP_SECRET="your_app_secret"
+export AE_SESSION="active_session_token"
+
+dotnet run --project dotnet/AliExpressSdk.ConsoleHarness /auth/token/refresh refresh_token=xxxx
+# or supply a payload file
+dotnet run --project dotnet/AliExpressSdk.ConsoleHarness /auth/token/security/create --payload payload.json
+```
+
+Arguments passed as `key=value` are converted into request parameters. When `--payload` is supplied, the harness expects a JSON object whose properties are merged into the request.
+
+## 🛠️ Build, Test, and Packaging
+
+- `dotnet build AliExpressDotnetSdk.sln` builds the .NET port.
+- `dotnet test AliExpressDotnetSdk.sln --collect "XPlat Code Coverage"` executes the xUnit suite and collects coverage.
+- `dotnet pack dotnet/AliExpressSdk/AliExpressSdk.csproj -c Release` produces a NuGet package locally.
+
+For automated builds, the repository includes Azure DevOps pipeline definitions:
+
+| File | Purpose |
+| ---- | ------- |
+| `azure-pipelines.yml` | Restores, builds, tests, and packs the SDK, then publishes the NuGet package to the build artifact staging directory. |
+| `azure-pipelines-coverage.yml` | Runs the test suite with default coverage settings and publishes both the test results and Cobertura coverage report. |
 
 ## 📚 API Examples
 

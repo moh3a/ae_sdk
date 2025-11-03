@@ -1,0 +1,47 @@
+trigger:
+- main
+
+pool:
+  vmImage: 'windows-latest'
+
+variables:
+  buildConfiguration: 'Release'
+  dotnetSdkVersion: '8.0.x'
+  packageProject: 'dotnet/AliExpressSdk/AliExpressSdk.csproj'
+  solution: 'AliExpressDotnetSdk.sln'
+  artifactName: 'nuget-package'
+
+steps:
+- task: UseDotNet@2
+  displayName: 'Install .NET SDK'
+  inputs:
+    packageType: 'sdk'
+    version: '$(dotnetSdkVersion)'
+
+- script: dotnet restore $(solution)
+  displayName: 'Restore solution'
+
+- script: dotnet build $(solution) --configuration $(buildConfiguration) --no-restore
+  displayName: 'Build solution'
+
+- script: dotnet test $(solution) --configuration $(buildConfiguration) --no-build --logger "trx;LogFileName=TestResults.trx"
+  displayName: 'Run tests'
+
+- task: PublishTestResults@2
+  displayName: 'Publish test results'
+  inputs:
+    testResultsFormat: 'VSTest'
+    testResultsFiles: '**/TestResults.trx'
+    searchFolder: '$(System.DefaultWorkingDirectory)'
+    testRunTitle: 'Unit Tests'
+    failTaskOnFailedTests: true
+
+- script: dotnet pack $(packageProject) --configuration $(buildConfiguration) --no-build --output $(Build.ArtifactStagingDirectory)/nuget
+  displayName: 'Pack NuGet package'
+
+- task: PublishBuildArtifacts@1
+  displayName: 'Publish NuGet package artifact'
+  inputs:
+    PathtoPublish: '$(Build.ArtifactStagingDirectory)/nuget'
+    ArtifactName: '$(artifactName)'
+    publishLocation: 'Container'

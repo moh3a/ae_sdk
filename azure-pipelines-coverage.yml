@@ -1,0 +1,39 @@
+trigger: none
+
+pool:
+  vmImage: 'windows-latest'
+
+variables:
+  buildConfiguration: 'Debug'
+  dotnetSdkVersion: '8.0.x'
+  solution: 'AliExpressDotnetSdk.sln'
+
+steps:
+- task: UseDotNet@2
+  displayName: 'Install .NET SDK'
+  inputs:
+    packageType: 'sdk'
+    version: '$(dotnetSdkVersion)'
+
+- script: dotnet restore $(solution)
+  displayName: 'Restore solution'
+
+- script: dotnet test $(solution) --configuration $(buildConfiguration) --logger "trx;LogFileName=TestResults.trx" --collect "XPlat Code Coverage"
+  displayName: 'Run tests with coverage'
+
+- task: PublishTestResults@2
+  displayName: 'Publish test results'
+  inputs:
+    testResultsFormat: 'VSTest'
+    testResultsFiles: '**/TestResults.trx'
+    searchFolder: '$(System.DefaultWorkingDirectory)'
+    testRunTitle: 'Coverage Tests'
+    failTaskOnFailedTests: true
+
+- task: PublishCodeCoverageResults@1
+  displayName: 'Publish coverage report'
+  inputs:
+    codeCoverageTool: 'Cobertura'
+    summaryFileLocation: '$(System.DefaultWorkingDirectory)/**/coverage.cobertura.xml'
+    reportDirectory: '$(System.DefaultWorkingDirectory)'
+    failIfCoverageEmpty: true
