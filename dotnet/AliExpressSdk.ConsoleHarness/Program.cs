@@ -1,155 +1,263 @@
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
 using System.Text.Json;
+using System.Text;
 using AliExpressSdk.Clients;
+using Iop.Api;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Newtonsoft.Json;
+using JsonException = System.Text.Json.JsonException;
+using JsonSerializer = System.Text.Json.JsonSerializer;
 
-if (args.Length == 0)
-{
-    PrintUsage();
-    return;
-}
+const string authorizationUrl = "https://api-sg.aliexpress.com/oauth/authorize?response_type=code&force_auth=true&redirect_uri=https://shop.kung-fu-co.za/ali-express/callback&client_id=524166";
+const string payloadDirectory = "PayloadExamples";
+const string authBaseUrl = "https://api-sg.aliexpress.com/rest";
+const string authOutputFile = "PayloadExamples/auth.txt";
 
-var configuration = ReadConfiguration();
-if (configuration == null)
+var projectRoot = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", ".."));
+var payloadDirectoryPath = Path.Combine(projectRoot, payloadDirectory);
+var authFilePath = Path.Combine(projectRoot, authOutputFile);
+
+var endpoints = new[]
 {
-    Console.Error.WriteLine("Required environment variables AE_APP_KEY, AE_APP_SECRET, or AE_SESSION are missing.");
-    Console.Error.WriteLine("Set them before running the harness.");
+    new ApiSample("Text Search", "aliexpress.ds.text.search", "text-search.json"),
+    new ApiSample("Image Search V2", "aliexpress.ds.image.searchV2", "image-search.json"),
+    new ApiSample("Product Get", "aliexpress.ds.product.get", "product-get.json"),
+    new ApiSample("Freight Query", "aliexpress.ds.freight.query", "freight-query.json")
+};
+
+using var host = BuildHost();
+var configuration = host.Services.GetRequiredService<IConfiguration>();
+
+var credentials = ReadConfiguration(configuration);
+if (credentials == null)
+{
+    Console.Error.WriteLine("Required AliExpress configuration is missing.");
+    Console.Error.WriteLine("Populate appsettings.json or set AE_APP_KEY, AE_APP_SECRET, and AE_SESSION before running the harness.");
     Environment.ExitCode = 1;
     return;
 }
 
-var (method, remainingArgs) = ParseMethod(args);
-if (string.IsNullOrWhiteSpace(method))
+if (!Directory.Exists(payloadDirectoryPath))
 {
-    Console.Error.WriteLine("No API method supplied.");
-    PrintUsage();
+    Console.Error.WriteLine($"Payload template directory not found: {payloadDirectoryPath}");
     Environment.ExitCode = 1;
     return;
 }
 
-var payloadFile = GetOptionValue("--payload", ref remainingArgs);
-Dictionary<string, string> parameters;
-try
+await EnsureAuthTokensAsync(credentials, authFilePath).ConfigureAwait(false);
+
+var sample = PromptForApiSample(endpoints);
+if (sample == null)
 {
-    parameters = BuildParameters(remainingArgs, payloadFile);
-}
-catch (Exception ex)
-{
-    Console.Error.WriteLine($"Failed to read parameters: {ex.Message}");
-    Environment.ExitCode = 1;
+    Console.WriteLine("No endpoint selected. Exiting.");
     return;
 }
 
-var client = new AEBaseClient(configuration.Value.AppKey, configuration.Value.AppSecret, configuration.Value.Session);
-var result = await client.CallApiDirectly(method!, parameters);
-
-if (result.Ok && result.Data is { } data)
+var payloadPath = Path.Combine(payloadDirectoryPath, sample.PayloadFile);
+var payloadParameters = await LoadPayloadAsync(payloadPath);
+if (payloadParameters == null)
 {
-    Console.WriteLine("Request succeeded.");
-    Console.WriteLine(JsonSerializer.Serialize(data, new JsonSerializerOptions
-    {
-        WriteIndented = true
-    }));
-}
-else
-{
-    Console.Error.WriteLine("Request failed.");
-    if (!string.IsNullOrWhiteSpace(result.Message))
-    {
-        Console.Error.WriteLine($"Message: {result.Message}");
-    }
-
-    if (result.ErrorResponse is { } error)
-    {
-        Console.Error.WriteLine("AliExpress error response:");
-        Console.Error.WriteLine(JsonSerializer.Serialize(error, new JsonSerializerOptions
-        {
-            WriteIndented = true
-        }));
-    }
+    Console.Error.WriteLine($"Payload file '{sample.PayloadFile}' is missing or invalid.");
+    return;
 }
 
-static (string? Method, string[] RemainingArgs) ParseMethod(string[] args)
+var additionalParameters = PromptForAdditionalParameters();
+foreach (var kvp in additionalParameters)
 {
-    if (args.Length == 0)
-    {
-        return (null, Array.Empty<string>());
-    }
-
-    return (args[0], args.Skip(1).ToArray());
+    payloadParameters[kvp.Key] = kvp.Value;
 }
 
-static string? GetOptionValue(string optionName, ref string[] args)
+var endpointRequest = new IopRequest();
+foreach (var keyValuePair in additionalParameters)
 {
-    var remaining = new List<string>();
-    string? value = null;
+    endpointRequest.AddApiParameter(keyValuePair.Key, keyValuePair.Value);
+}
+endpointRequest.SetApiName("/auth/token/refresh");
+IIopClient systemClient = new IopClient("https://api-sg.aliexpress.com/rest", credentials.Value.AppKey, credentials.Value.AppSecret);
+// IopResponse Execute(IopRequest request, string accessToken, DateTime timestamp, GopProtocolEnum protocol);
 
-    for (var i = 0; i < args.Length; i++)
+
+static async Task<Dictionary<string, string>?> LoadPayloadAsync(string payloadPath)
+{
+    if (!File.Exists(payloadPath))
     {
-        if (args[i] == optionName)
-        {
-            if (i + 1 >= args.Length)
-            {
-                throw new ArgumentException($"The option {optionName} requires a value.");
-            }
-
-            value = args[i + 1];
-            i++; // Skip value
-        }
-        else
-        {
-            remaining.Add(args[i]);
-        }
+        Console.Error.WriteLine($"Payload file not found: {payloadPath}");
+        return null;
     }
 
-    args = remaining.ToArray();
-    return value;
+    try
+    {
+        await using var stream = File.OpenRead(payloadPath);
+        var payload = await JsonSerializer.DeserializeAsync<Dictionary<string, string>>(stream);
+        return payload ?? new Dictionary<string, string>(StringComparer.Ordinal);
+    }
+    catch (JsonException ex)
+    {
+        Console.Error.WriteLine($"Invalid JSON payload ({payloadPath}): {ex.Message}");
+        return null;
+    }
 }
 
-static Dictionary<string, string> BuildParameters(IEnumerable<string> args, string? payloadFile)
+static Dictionary<string, string> PromptForAdditionalParameters()
 {
     var parameters = new Dictionary<string, string>(StringComparer.Ordinal);
-
-    if (!string.IsNullOrWhiteSpace(payloadFile))
+    Console.WriteLine();
+    Console.WriteLine("Enter additional key=value pairs (empty line to finish):");
+    while (true)
     {
-        if (!File.Exists(payloadFile))
+        Console.Write("> ");
+        var line = Console.ReadLine();
+        if (string.IsNullOrWhiteSpace(line))
         {
-            throw new FileNotFoundException("Payload file not found.", payloadFile);
+            break;
         }
 
-        using var payloadStream = File.OpenRead(payloadFile);
-        var payload = JsonSerializer.Deserialize<Dictionary<string, string>>(payloadStream);
-        if (payload != null)
+        var separatorIndex = line.IndexOf('=');
+        if (separatorIndex <= 0 || separatorIndex == line.Length - 1)
         {
-            foreach (var kvp in payload)
-            {
-                parameters[kvp.Key] = kvp.Value;
-            }
-        }
-    }
-
-    foreach (var argument in args)
-    {
-        var separatorIndex = argument.IndexOf('=');
-        if (separatorIndex < 1 || separatorIndex == argument.Length - 1)
-        {
-            throw new ArgumentException($"Could not parse parameter '{argument}'. Use the format key=value.");
+            Console.WriteLine("Format must be key=value. Try again.");
+            continue;
         }
 
-        var key = argument[..separatorIndex];
-        var value = argument[(separatorIndex + 1)..];
+        var key = line[..separatorIndex];
+        var value = line[(separatorIndex + 1)..];
         parameters[key] = value;
     }
 
     return parameters;
 }
 
-static (string AppKey, string AppSecret, string Session)? ReadConfiguration()
+static ApiSample? PromptForApiSample(ApiSample[] samples)
 {
-    var appKey = Environment.GetEnvironmentVariable("AE_APP_KEY");
-    var appSecret = Environment.GetEnvironmentVariable("AE_APP_SECRET");
-    var session = Environment.GetEnvironmentVariable("AE_SESSION");
+    Console.WriteLine();
+    Console.WriteLine("Select an API sample to run:");
+    for (var i = 0; i < samples.Length; i++)
+    {
+        Console.WriteLine($"  {i + 1}. {samples[i].DisplayName} ({samples[i].Method})");
+    }
+    Console.WriteLine("  0. Exit");
+
+    while (true)
+    {
+        Console.Write("Choice: ");
+        var input = Console.ReadLine();
+        if (int.TryParse(input, out var choice))
+        {
+            if (choice == 0)
+            {
+                return null;
+            }
+
+            if (choice >= 1 && choice <= samples.Length)
+            {
+                return samples[choice - 1];
+            }
+        }
+
+        Console.WriteLine("Invalid choice, try again.");
+    }
+}
+
+static async Task EnsureAuthTokensAsync((string AppKey, string AppSecret, string Session)? credentials, string authFilePath)
+{
+    Console.WriteLine();
+    Console.WriteLine("AliExpress Authorization");
+    Console.WriteLine("Open the URL below, sign in, and capture the `code` query parameter:");
+    Console.WriteLine(authorizationUrl);
+
+    string? code;
+    do
+    {
+        Console.Write("Authorization code (or type 'skip' to continue without updating tokens): ");
+        code = Console.ReadLine();
+        if (string.Equals(code, "skip", StringComparison.OrdinalIgnoreCase))
+        {
+            Console.WriteLine("Auth token refresh skipped.");
+            return;
+        }
+    }
+    while (string.IsNullOrWhiteSpace(code));
+
+    
+    var appkey = credentials.Value.AppKey;
+    var appSecret = credentials.Value.AppSecret;
+    var url = "https://api-sg.aliexpress.com/rest";
+
+    IIopClient client = new IopClient(url, appkey, appSecret);
+    IopRequest request = new IopRequest();
+    request.SetApiName("/auth/token/security/create");
+    request.AddApiParameter("code",code);
+    request.AddApiParameter("uuid", "uuid");
+    IopResponse response = client.Execute(request,GopProtocolEnum.TOP);
+    Console.WriteLine(response.IsError());
+    Console.WriteLine(response.Body);
+
+    if (!response.IsError() || response.Body is null)
+    {
+        Console.Error.WriteLine("Failed to generate access token.");
+        if (!string.IsNullOrWhiteSpace(response.Message))
+        {
+            Console.Error.WriteLine(response.Message);
+        }
+        return;
+    }
+
+    var jsonElement = JsonConvert.DeserializeObject<JsonElement>(response.Body);
+    var accessToken = jsonElement.TryGetProperty("access_token", out var accessTokenElement)
+        ? accessTokenElement.GetString()
+        : null;
+    var refreshToken = jsonElement.TryGetProperty("refresh_token", out var refreshTokenElement)
+        ? refreshTokenElement.GetString()
+        : null;
+
+    Console.WriteLine($"Access Token: {accessToken}");
+    Console.WriteLine($"Refresh Token: {refreshToken}");
+
+    var refreshClient = new IopClient(url, appkey, appSecret);
+    var refreshRequest = new IopRequest();
+    refreshRequest.SetApiName("/auth/token/refresh");
+    
+    refreshRequest.AddApiParameter("refresh_token", refreshToken);
+    
+    var refreshResponse = refreshClient.Execute(refreshRequest, GopProtocolEnum.TOP);
+    
+    
+    if (!refreshResponse.IsError() || refreshResponse.Body is null)
+    {
+        Console.Error.WriteLine("Failed to refresh token.");
+        if (!string.IsNullOrWhiteSpace(refreshResponse.Message))
+        {
+            Console.Error.WriteLine(refreshResponse.Message);
+        }
+        return;
+    }
+
+    Directory.CreateDirectory(Path.GetDirectoryName(authFilePath)!);
+
+    var builder = new StringBuilder();
+    builder.AppendLine($"Access Token: {accessToken}");
+    builder.AppendLine($"Refresh Token: {refreshToken}");
+    builder.AppendLine();
+    builder.AppendLine("Refresh Response:");
+    builder.AppendLine(refreshResponse.Body);
+
+    await File.WriteAllTextAsync(authFilePath, builder.ToString());
+
+    Console.WriteLine();
+    Console.WriteLine($"Tokens saved to {authFilePath}");
+}
+
+static (string AppKey, string AppSecret, string Session)? ReadConfiguration(IConfiguration configuration)
+{
+    var section = configuration.GetSection("AliExpress");
+    var appKey = section["AppKey"];
+    var appSecret = section["AppSecret"];
+    var session = section["Session"];
+
+    appKey = string.IsNullOrWhiteSpace(appKey) ? Environment.GetEnvironmentVariable("AE_APP_KEY") : appKey;
+    appSecret = string.IsNullOrWhiteSpace(appSecret) ? Environment.GetEnvironmentVariable("AE_APP_SECRET") : appSecret;
+    session = string.IsNullOrWhiteSpace(session) ? Environment.GetEnvironmentVariable("AE_SESSION") : session;
 
     if (string.IsNullOrWhiteSpace(appKey) || string.IsNullOrWhiteSpace(appSecret) || string.IsNullOrWhiteSpace(session))
     {
@@ -159,20 +267,18 @@ static (string AppKey, string AppSecret, string Session)? ReadConfiguration()
     return (appKey, appSecret, session);
 }
 
-static void PrintUsage()
+static IHost BuildHost()
 {
-    Console.WriteLine("AliExpress SDK Console Harness");
-    Console.WriteLine();
-    Console.WriteLine("Usage:");
-    Console.WriteLine("  dotnet run --project dotnet/AliExpressSdk.ConsoleHarness <method> [key=value ...] [--payload payload.json]");
-    Console.WriteLine();
-    Console.WriteLine("Environment variables:");
-    Console.WriteLine("  AE_APP_KEY     - Your AliExpress app key.");
-    Console.WriteLine("  AE_APP_SECRET  - Your AliExpress app secret.");
-    Console.WriteLine("  AE_SESSION     - Active session token.");
-    Console.WriteLine();
-    Console.WriteLine("Arguments:");
-    Console.WriteLine("  method         - API method path (e.g. /auth/token/create or aliexpress.solution.something).");
-    Console.WriteLine("  key=value      - Additional request parameters.");
-    Console.WriteLine("  --payload      - Optional path to JSON file with additional parameters.");
+    var builder = Host.CreateApplicationBuilder([]);
+
+    builder.Configuration.Sources.Clear();
+    builder.Configuration
+        .SetBasePath(AppContext.BaseDirectory)
+        .AddJsonFile("appsettings.json", optional: false, reloadOnChange: false)
+        .AddJsonFile($"appsettings.{builder.Environment.EnvironmentName}.json", optional: true, reloadOnChange: false)
+        .AddEnvironmentVariables();
+
+    return builder.Build();
 }
+
+internal record ApiSample(string DisplayName, string Method, string PayloadFile);

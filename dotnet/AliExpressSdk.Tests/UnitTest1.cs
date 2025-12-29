@@ -6,7 +6,7 @@ namespace AliExpressSdk.Tests;
 
 public class SigningTests
 {
-    private class TestClient : AEBaseClient
+    private class TestClient : AeBaseClient
     {
         public TestClient() : base("test", "secret", "session") { }
         public string DoSign(IDictionary<string, string> p) => Sign(p);
