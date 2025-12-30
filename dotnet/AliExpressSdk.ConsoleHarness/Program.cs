@@ -9,7 +9,7 @@ using Newtonsoft.Json;
 using JsonException = System.Text.Json.JsonException;
 using JsonSerializer = System.Text.Json.JsonSerializer;
 
-const string authorizationUrl = "https://api-sg.aliexpress.com/oauth/authorize?response_type=code&force_auth=true&redirect_uri=https://shop.kung-fu.co.za/ali-express/callback&client_id=524166";
+const string authorizationUrl = "https://api-sg.aliexpress.com/oauth/authorize?response_type=code&force_auth=true&redirect_uri=https://shop.kung-fu-co.za/ali-express/callback&client_id=524166";
 const string payloadDirectory = "PayloadExamples";
 const string authBaseUrl = "https://api-sg.aliexpress.com/";
 const string authOutputFile = "PayloadExamples/auth.txt";

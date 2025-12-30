@@ -105,31 +105,19 @@ namespace Iop.Api
         {
 
             long start = DateTime.Now.Ticks;
-                IopDictionary sysParams = new IopDictionary(request.GetParameters());
 
-            if (request.GetApiName().Equals("/auth/token/security/create", StringComparison.OrdinalIgnoreCase))
-            {
-                // add common params
+            // add common params
+            IopDictionary sysParams = new IopDictionary(request.GetParameters());
 
-                sysParams.Add(Constants.APP_KEY, appKey);
-                sysParams.Add(Constants.TIMESTAMP, GetTimestamp(timestamp));
-                sysParams.Add(Constants.SIGN_METHOD, this.signMethod);
-                
-            }
-            else
-            {
-                // add common params
-                sysParams.Add(Constants.APP_KEY, appKey);
-                sysParams.Add(Constants.TIMESTAMP, GetTimestamp(timestamp));
-                sysParams.Add(Constants.ACCESS_TOKEN, accessToken);
-                sysParams.Add(Constants.PARTNER_ID, sdkVersion);
-                sysParams.AddAll(this.customrParameters);
-                sysParams.Add(Constants.SIGN_METHOD, this.signMethod);
-                sysParams.Add(Constants.METHOD, request.GetApiName());
-                sysParams.Add(Constants.FORMAT, request.GetFormat());
-                sysParams.Add(Constants.SIMPLIFY, request.GetSimplify());
-            }
-            
+            sysParams.Add(Constants.APP_KEY, appKey);
+            sysParams.Add(Constants.TIMESTAMP, GetTimestamp(timestamp));
+            sysParams.Add(Constants.ACCESS_TOKEN, accessToken);
+            sysParams.Add(Constants.PARTNER_ID, sdkVersion);
+            sysParams.AddAll(this.customrParameters);
+            sysParams.Add(Constants.SIGN_METHOD, this.signMethod);
+            sysParams.Add(Constants.METHOD, request.GetApiName());
+            sysParams.Add(Constants.FORMAT, request.GetFormat());
+            sysParams.Add(Constants.SIMPLIFY, request.GetSimplify());
             if (IsDebugEnabled())
             {
                 sysParams.Add(Constants.DEBUG, true);
@@ -138,8 +126,7 @@ namespace Iop.Api
             string realServerUrl = null;
             if (protocol.Equals(GopProtocolEnum.GOP))
             {
-                // dont sign auth requests
-                sysParams.Add(Constants.SIGN, IopUtils.SignRequest("", sysParams, appSecret, this.signMethod));
+                sysParams.Add(Constants.SIGN, IopUtils.SignRequest(request.GetApiName(), sysParams, appSecret, this.signMethod));
                 realServerUrl = GetServerUrl(this.serverUrl, request.GetApiName(), accessToken, false);
             }
             if (protocol.Equals(GopProtocolEnum.TOP))
@@ -240,9 +227,7 @@ namespace Iop.Api
 
         private long GetTimestamp(DateTime dateTime)
         {
-            // return seconds not miliseconds
-            var milliseconds = (dateTime.Ticks - dt1970.Ticks) / 10000;
-            return milliseconds;
+            return (dateTime.Ticks - dt1970.Ticks) / 10000;
         }
 
         private bool IsDebugEnabled()
