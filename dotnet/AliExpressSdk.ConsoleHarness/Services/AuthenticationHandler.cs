@@ -55,6 +55,9 @@ public class AuthenticationHandler
             await _persistence.SaveResponse(apiPath, data);
         }
 
-        return null; // TODO: Parse response to TokenResponse
+        // TODO: Parse JsonElement response to TokenResponse model
+        // For now, we save the raw response and return null
+        // Future enhancement: deserialize data to TokenResponse
+        return null;
     }
 }
