@@ -11,7 +11,7 @@ using JsonSerializer = System.Text.Json.JsonSerializer;
 
 const string authorizationUrl = "https://api-sg.aliexpress.com/oauth/authorize?response_type=code&force_auth=true&redirect_uri=https://shop.kung-fu-co.za/ali-express/callback&client_id=524166";
 const string payloadDirectory = "PayloadExamples";
-const string authBaseUrl = "https://api-sg.aliexpress.com/";
+const string authBaseUrl = "https://api-sg.aliexpress.com/rest";
 const string authOutputFile = "PayloadExamples/auth.txt";
 
 var projectRoot = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", ".."));
@@ -74,7 +74,7 @@ foreach (var keyValuePair in additionalParameters)
     endpointRequest.AddApiParameter(keyValuePair.Key, keyValuePair.Value);
 }
 endpointRequest.SetApiName("/auth/token/refresh");
-IIopClient systemClient = new IopClient("https://api-sg.aliexpress.com/", credentials.Value.AppKey, credentials.Value.AppSecret);
+IIopClient systemClient = new IopClient("https://api-sg.aliexpress.com/rest", credentials.Value.AppKey, credentials.Value.AppSecret);
 // IopResponse Execute(IopRequest request, string accessToken, DateTime timestamp, GopProtocolEnum protocol);
 
 
@@ -182,7 +182,7 @@ static async Task EnsureAuthTokensAsync((string AppKey, string AppSecret, string
     
     var appkey = credentials.Value.AppKey;
     var appSecret = credentials.Value.AppSecret;
-    var url = "https://api-sg.aliexpress.com/";
+    var url = "https://api-sg.aliexpress.com/rest";
 
     IIopClient client = new IopClient(url, appkey, appSecret);
     IopRequest request = new IopRequest();
