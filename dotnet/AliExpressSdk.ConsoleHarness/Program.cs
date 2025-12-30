@@ -1,162 +1,83 @@
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Text.Json;
-using AliExpressSdk.Clients;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using AliExpressSdk.ConsoleHarness.Commands;
+using AliExpressSdk.ConsoleHarness.Configuration;
+using AliExpressSdk.ConsoleHarness.Services;
 
-if (args.Length == 0)
+var configuration = BuildConfiguration();
+var services = BuildServiceProvider(configuration);
+
+if (args.Length == 0 || args[0] == "--help" || args[0] == "-h")
 {
     PrintUsage();
-    return;
+    return 0;
 }
 
-var configuration = ReadConfiguration();
-if (configuration == null)
+var command = args[0].ToLowerInvariant();
+
+return command switch
 {
-    Console.Error.WriteLine("Required environment variables AE_APP_KEY, AE_APP_SECRET, or AE_SESSION are missing.");
-    Console.Error.WriteLine("Set them before running the harness.");
-    Environment.ExitCode = 1;
-    return;
+    "authorize" => await ExecuteAuthorizeCommand(services),
+    _ => await ExecuteApiCallCommand(services, args)
+};
+
+static IConfiguration BuildConfiguration()
+{
+    var environment = Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT") ?? "Production";
+    
+    return new ConfigurationBuilder()
+        .SetBasePath(Directory.GetCurrentDirectory())
+        .AddJsonFile("appsettings.json", optional: false, reloadOnChange: true)
+        .AddJsonFile($"appsettings.{environment}.json", optional: true, reloadOnChange: true)
+        .AddEnvironmentVariables(prefix: "AE_")
+        .Build();
 }
 
-var (method, remainingArgs) = ParseMethod(args);
-if (string.IsNullOrWhiteSpace(method))
+static ServiceProvider BuildServiceProvider(IConfiguration configuration)
 {
-    Console.Error.WriteLine("No API method supplied.");
-    PrintUsage();
-    Environment.ExitCode = 1;
-    return;
+    var services = new ServiceCollection();
+    
+    services.AddSingleton(configuration);
+    services.AddAppConfiguration(configuration);
+    services.AddApplicationServices();
+    
+    return services.BuildServiceProvider();
 }
 
-var payloadFile = GetOptionValue("--payload", ref remainingArgs);
-Dictionary<string, string> parameters;
-try
+static async Task<int> ExecuteAuthorizeCommand(ServiceProvider services)
 {
-    parameters = BuildParameters(remainingArgs, payloadFile);
-}
-catch (Exception ex)
-{
-    Console.Error.WriteLine($"Failed to read parameters: {ex.Message}");
-    Environment.ExitCode = 1;
-    return;
+    var command = services.GetRequiredService<AuthorizeCommand>();
+    return await command.ExecuteAsync();
 }
 
-var client = new AEBaseClient(configuration.Value.AppKey, configuration.Value.AppSecret, configuration.Value.Session);
-var result = await client.CallApiDirectly(method!, parameters);
-
-if (result.Ok && result.Data is { } data)
+static async Task<int> ExecuteApiCallCommand(ServiceProvider services, string[] args)
 {
-    Console.WriteLine("Request succeeded.");
-    Console.WriteLine(JsonSerializer.Serialize(data, new JsonSerializerOptions
+    var method = args[0];
+    var parameters = ParseParameters(args.Skip(1).ToArray());
+    
+    var command = services.GetRequiredService<ApiCallCommand>();
+    return await command.ExecuteAsync(method, parameters);
+}
+
+static Dictionary<string, string> ParseParameters(string[] args)
+{
+    var parameters = new Dictionary<string, string>();
+    
+    foreach (var arg in args)
     {
-        WriteIndented = true
-    }));
-}
-else
-{
-    Console.Error.WriteLine("Request failed.");
-    if (!string.IsNullOrWhiteSpace(result.Message))
-    {
-        Console.Error.WriteLine($"Message: {result.Message}");
-    }
-
-    if (result.ErrorResponse is { } error)
-    {
-        Console.Error.WriteLine("AliExpress error response:");
-        Console.Error.WriteLine(JsonSerializer.Serialize(error, new JsonSerializerOptions
+        var separatorIndex = arg.IndexOf('=');
+        if (separatorIndex < 1 || separatorIndex == arg.Length - 1)
         {
-            WriteIndented = true
-        }));
-    }
-}
-
-static (string? Method, string[] RemainingArgs) ParseMethod(string[] args)
-{
-    if (args.Length == 0)
-    {
-        return (null, Array.Empty<string>());
-    }
-
-    return (args[0], args.Skip(1).ToArray());
-}
-
-static string? GetOptionValue(string optionName, ref string[] args)
-{
-    var remaining = new List<string>();
-    string? value = null;
-
-    for (var i = 0; i < args.Length; i++)
-    {
-        if (args[i] == optionName)
-        {
-            if (i + 1 >= args.Length)
-            {
-                throw new ArgumentException($"The option {optionName} requires a value.");
-            }
-
-            value = args[i + 1];
-            i++; // Skip value
+            Console.Error.WriteLine($"Warning: Could not parse parameter '{arg}'. Use the format key=value.");
+            continue;
         }
-        else
-        {
-            remaining.Add(args[i]);
-        }
-    }
-
-    args = remaining.ToArray();
-    return value;
-}
-
-static Dictionary<string, string> BuildParameters(IEnumerable<string> args, string? payloadFile)
-{
-    var parameters = new Dictionary<string, string>(StringComparer.Ordinal);
-
-    if (!string.IsNullOrWhiteSpace(payloadFile))
-    {
-        if (!File.Exists(payloadFile))
-        {
-            throw new FileNotFoundException("Payload file not found.", payloadFile);
-        }
-
-        using var payloadStream = File.OpenRead(payloadFile);
-        var payload = JsonSerializer.Deserialize<Dictionary<string, string>>(payloadStream);
-        if (payload != null)
-        {
-            foreach (var kvp in payload)
-            {
-                parameters[kvp.Key] = kvp.Value;
-            }
-        }
-    }
-
-    foreach (var argument in args)
-    {
-        var separatorIndex = argument.IndexOf('=');
-        if (separatorIndex < 1 || separatorIndex == argument.Length - 1)
-        {
-            throw new ArgumentException($"Could not parse parameter '{argument}'. Use the format key=value.");
-        }
-
-        var key = argument[..separatorIndex];
-        var value = argument[(separatorIndex + 1)..];
+        
+        var key = arg[..separatorIndex];
+        var value = arg[(separatorIndex + 1)..];
         parameters[key] = value;
     }
-
+    
     return parameters;
-}
-
-static (string AppKey, string AppSecret, string Session)? ReadConfiguration()
-{
-    var appKey = Environment.GetEnvironmentVariable("AE_APP_KEY");
-    var appSecret = Environment.GetEnvironmentVariable("AE_APP_SECRET");
-    var session = Environment.GetEnvironmentVariable("AE_SESSION");
-
-    if (string.IsNullOrWhiteSpace(appKey) || string.IsNullOrWhiteSpace(appSecret) || string.IsNullOrWhiteSpace(session))
-    {
-        return null;
-    }
-
-    return (appKey, appSecret, session);
 }
 
 static void PrintUsage()
@@ -164,15 +85,14 @@ static void PrintUsage()
     Console.WriteLine("AliExpress SDK Console Harness");
     Console.WriteLine();
     Console.WriteLine("Usage:");
-    Console.WriteLine("  dotnet run --project dotnet/AliExpressSdk.ConsoleHarness <method> [key=value ...] [--payload payload.json]");
+    Console.WriteLine("  dotnet run authorize                    - Start OAuth authorization flow");
+    Console.WriteLine("  dotnet run <method> [key=value ...]     - Call an API method directly");
     Console.WriteLine();
-    Console.WriteLine("Environment variables:");
-    Console.WriteLine("  AE_APP_KEY     - Your AliExpress app key.");
-    Console.WriteLine("  AE_APP_SECRET  - Your AliExpress app secret.");
-    Console.WriteLine("  AE_SESSION     - Active session token.");
+    Console.WriteLine("Configuration:");
+    Console.WriteLine("  Configure credentials in appsettings.json or use environment variables:");
+    Console.WriteLine("  AE_APPKEY, AE_APPSECRET, AE_SESSION");
     Console.WriteLine();
-    Console.WriteLine("Arguments:");
-    Console.WriteLine("  method         - API method path (e.g. /auth/token/create or aliexpress.solution.something).");
-    Console.WriteLine("  key=value      - Additional request parameters.");
-    Console.WriteLine("  --payload      - Optional path to JSON file with additional parameters.");
+    Console.WriteLine("Examples:");
+    Console.WriteLine("  dotnet run authorize");
+    Console.WriteLine("  dotnet run /auth/token/refresh refresh_token=abc123");
 }
