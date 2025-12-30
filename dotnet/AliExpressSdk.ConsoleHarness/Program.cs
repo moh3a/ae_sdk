@@ -189,7 +189,7 @@ static async Task EnsureAuthTokensAsync((string AppKey, string AppSecret, string
     request.SetApiName("/auth/token/security/create");
     request.AddApiParameter("code",code);
     request.AddApiParameter("uuid", "uuid");
-    IopResponse response = client.Execute(request,GopProtocolEnum.GOP);
+    IopResponse response = client.Execute(request,GopProtocolEnum.TOP);
     Console.WriteLine(response.IsError());
     Console.WriteLine(response.Body);
 
@@ -220,7 +220,7 @@ static async Task EnsureAuthTokensAsync((string AppKey, string AppSecret, string
     
     refreshRequest.AddApiParameter("refresh_token", refreshToken);
     
-    var refreshResponse = refreshClient.Execute(refreshRequest, GopProtocolEnum.GOP);
+    var refreshResponse = refreshClient.Execute(refreshRequest, GopProtocolEnum.TOP);
     
     
     if (!refreshResponse.IsError() || refreshResponse.Body is null)
