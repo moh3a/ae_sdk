@@ -1,3 +1,4 @@
+using System.Text;
 using Microsoft.Extensions.Options;
 using AliExpressSdk.ConsoleHarness.Configuration;
 
@@ -17,7 +18,15 @@ public class AuthorizationUrlBuilder
 
     public string BuildUrl(string? redirectUri = null)
     {
-        var uri = $"{_options.AuthorizationUrl}?client_id={_options.AppKey}&site=aliexpress&redirect_uri={Uri.EscapeDataString(redirectUri ?? "https://localhost")}";
+        var uriBuilder = new UriBuilder(_options.AuthorizationUrl);
+        var queryStringBuilder = new StringBuilder();
+        queryStringBuilder.Append("response_type=code");
+        queryStringBuilder.Append("&force_auth=true");
+        queryStringBuilder.Append($"&redirect_uri={redirectUri ?? "https://localhost"}");
+        queryStringBuilder.Append($"&client_id={_options.AppKey}");
+        var parsedQueryString = System.Web.HttpUtility.ParseQueryString(queryStringBuilder.ToString());
+        uriBuilder.Query = queryStringBuilder.ToString();
+        var uri = uriBuilder.ToString();
         return uri;
     }
 }

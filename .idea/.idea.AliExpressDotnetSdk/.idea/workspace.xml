@@ -7,7 +7,14 @@
     <option name="autoReloadType" value="SELECTIVE" />
   </component>
   <component name="ChangeListManager">
-    <list default="true" id="f4ccfde1-919a-4085-8193-bb2f5cd45229" name="Changes" comment="" />
+    <list default="true" id="f4ccfde1-919a-4085-8193-bb2f5cd45229" name="Changes" comment="">
+      <change beforePath="$PROJECT_DIR$/.idea/.idea.AliExpressDotnetSdk/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/.idea.AliExpressDotnetSdk/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/dotnet/AliExpressSdk.ConsoleHarness/Commands/AuthorizeCommand.cs" beforeDir="false" afterPath="$PROJECT_DIR$/dotnet/AliExpressSdk.ConsoleHarness/Commands/AuthorizeCommand.cs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/dotnet/AliExpressSdk.ConsoleHarness/Configuration/AliExpressOptions.cs" beforeDir="false" afterPath="$PROJECT_DIR$/dotnet/AliExpressSdk.ConsoleHarness/Configuration/AliExpressOptions.cs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/dotnet/AliExpressSdk.ConsoleHarness/Services/AuthorizationUrlBuilder.cs" beforeDir="false" afterPath="$PROJECT_DIR$/dotnet/AliExpressSdk.ConsoleHarness/Services/AuthorizationUrlBuilder.cs" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/dotnet/AliExpressSdk.ConsoleHarness/appsettings.Development.json" beforeDir="false" afterPath="$PROJECT_DIR$/dotnet/AliExpressSdk.ConsoleHarness/appsettings.Development.json" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/dotnet/AliExpressSdk.ConsoleHarness/appsettings.json" beforeDir="false" afterPath="$PROJECT_DIR$/dotnet/AliExpressSdk.ConsoleHarness/appsettings.json" afterDir="false" />
+    </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
     <option name="HIGHLIGHT_NON_ACTIVE_CHANGELIST" value="false" />
@@ -41,11 +48,10 @@
   <component name="HighlightingSettingsPerFile">
     <setting file="file://$APPLICATION_CONFIG_DIR$/resharper-host/DecompilerCache/decompiler/9bc8bc959b9945deaadf364117aaf0ec50c00/93/33ddaede/HttpWebRequest.cs" root0="SKIP_HIGHLIGHTING" />
     <setting file="jar://$APPLICATION_HOME_DIR$/plugins/restClient/lib/restClient.jar!/com/intellij/ws/rest/client/requests/collection/get-requests.http" root0="FORCE_HIGHLIGHTING" />
-    <setting file="mock:///home/jvanniekerk/RiderProjects/03-DeveloperJohn/AliExpressDotnetSdk/dotnet/OfficialSdk/IopClient.cs" root0="SKIP_HIGHLIGHTING" />
   </component>
-  <component name="HttpClientOnboardingState"><![CDATA[{
-  "isOnboardingCommentShown": true
-}]]></component>
+  <component name="HttpClientOnboardingState">{
+  &quot;isOnboardingCommentShown&quot;: true
+}</component>
   <component name="HttpClientSelectedEnvironments">
     <file url="jar://$APPLICATION_HOME_DIR$/plugins/restClient/lib/restClient.jar!/com/intellij/ws/rest/client/requests/collection/get-requests.http" environment="test" />
   </component>
@@ -60,6 +66,7 @@
   </component>
   <component name="PropertiesComponent"><![CDATA[{
   "keyToString": {
+    ".NET Project.AliExpressSdk Test Authorise DEV.executor": "Debug",
     ".NET Project.AliExpressSdk.ConsoleHarness.executor": "Debug",
     "ModuleVcsDetector.initialDetectionPerformed": "true",
     "RunOnceActivity.ShowReadmeOnStart": "true",
@@ -78,11 +85,14 @@
   }
 }]]></component>
   <component name="RunManager">
-    <configuration name="AliExpressSdk.ConsoleHarness" type="DotNetProject" factoryName=".NET Project">
-      <option name="EXE_PATH" value="" />
-      <option name="PROGRAM_PARAMETERS" value="" />
-      <option name="WORKING_DIRECTORY" value="" />
+    <configuration name="AliExpressSdk Test Authorise DEV" type="DotNetProject" factoryName=".NET Project">
+      <option name="EXE_PATH" value="$PROJECT_DIR$/dotnet/AliExpressSdk.ConsoleHarness/bin/Debug/net8.0/AliExpressSdk.ConsoleHarness" />
+      <option name="PROGRAM_PARAMETERS" value="authorize" />
+      <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$/dotnet/AliExpressSdk.ConsoleHarness/bin/Debug/net8.0" />
       <option name="PASS_PARENT_ENVS" value="1" />
+      <envs>
+        <env name="DOTNET_ENVIRONMENT" value="Development" />
+      </envs>
       <option name="USE_EXTERNAL_CONSOLE" value="0" />
       <option name="ENV_FILE_PATHS" value="" />
       <option name="REDIRECT_INPUT_PATH" value="" />
@@ -96,7 +106,7 @@
       <option name="PROJECT_ARGUMENTS_TRACKING" value="1" />
       <option name="PROJECT_WORKING_DIRECTORY_TRACKING" value="1" />
       <option name="PROJECT_KIND" value="DotNetCore" />
-      <option name="PROJECT_TFM" value="" />
+      <option name="PROJECT_TFM" value="net8.0" />
       <method v="2">
         <option name="Build" />
       </method>
@@ -110,7 +120,8 @@
       <option name="presentableId" value="Default" />
       <updated>1767010109249</updated>
       <workItem from="1767010110462" duration="2485000" />
-      <workItem from="1767015736775" duration="22316000" />
+      <workItem from="1767015736775" duration="26568000" />
+      <workItem from="1767109995490" duration="628000" />
     </task>
     <task id="LOCAL-00001" summary="Refactor authentication parameter handling in IopClient">
       <option name="closed" value="true" />
@@ -184,6 +195,32 @@
           <properties exception="System.Threading.ThreadAbortException" breakIfHandledByOtherCode="false" displayValue="System.Threading.ThreadAbortException" />
           <option name="timeStamp" value="3" />
         </breakpoint>
+        <line-breakpoint enabled="true" type="DotNet Breakpoints">
+          <url>file://$PROJECT_DIR$/dotnet/AliExpressSdk.ConsoleHarness/Services/AuthenticationHandler.cs</url>
+          <line>50</line>
+          <properties documentPath="$PROJECT_DIR$/dotnet/AliExpressSdk.ConsoleHarness/Services/AuthenticationHandler.cs" containingFunctionPresentation="Method 'CreateToken'">
+            <startOffsets>
+              <option value="1596" />
+            </startOffsets>
+            <endOffsets>
+              <option value="1660" />
+            </endOffsets>
+          </properties>
+          <option name="timeStamp" value="17" />
+        </line-breakpoint>
+        <line-breakpoint enabled="true" type="DotNet Breakpoints">
+          <url>file://$PROJECT_DIR$/dotnet/AliExpressSdk/Clients/AEBaseClient.cs</url>
+          <line>103</line>
+          <properties documentPath="$PROJECT_DIR$/dotnet/AliExpressSdk/Clients/AEBaseClient.cs" containingFunctionPresentation="Method 'Execute'">
+            <startOffsets>
+              <option value="3583" />
+            </startOffsets>
+            <endOffsets>
+              <option value="3947" />
+            </endOffsets>
+          </properties>
+          <option name="timeStamp" value="18" />
+        </line-breakpoint>
       </breakpoints>
     </breakpoint-manager>
   </component>

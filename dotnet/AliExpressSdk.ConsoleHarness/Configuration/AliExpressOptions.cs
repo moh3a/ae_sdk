@@ -12,4 +12,5 @@ public class AliExpressOptions
     public string? Session { get; set; }
     public string AuthorizationUrl { get; set; } = "https://openservice.aliexpress.com/oauth/authorize";
     public string ApiBaseUrl { get; set; } = "https://api-sg.aliexpress.com";
+    public string RedirectUri { get; set; } = "https://localhost";
 }

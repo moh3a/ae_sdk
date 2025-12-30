@@ -1,4 +1,6 @@
+using AliExpressSdk.ConsoleHarness.Configuration;
 using AliExpressSdk.ConsoleHarness.Services;
+using Microsoft.Extensions.Options;
 
 namespace AliExpressSdk.ConsoleHarness.Commands;
 
@@ -10,20 +12,23 @@ public class AuthorizeCommand
     private readonly AuthorizationUrlBuilder _urlBuilder;
     private readonly ConsolePrompt _prompt;
     private readonly AuthenticationHandler _authHandler;
+    private readonly IOptions<AliExpressOptions> _options;
 
     public AuthorizeCommand(
         AuthorizationUrlBuilder urlBuilder,
         ConsolePrompt prompt,
-        AuthenticationHandler authHandler)
+        AuthenticationHandler authHandler, 
+        IOptions<AliExpressOptions> options)
     {
         _urlBuilder = urlBuilder;
         _prompt = prompt;
         _authHandler = authHandler;
+        _options = options;
     }
 
     public async Task<int> ExecuteAsync()
     {
-        var authUrl = _urlBuilder.BuildUrl();
+        var authUrl = _urlBuilder.BuildUrl(redirectUri: _options.Value.RedirectUri);
         var authCode = _prompt.PromptForAuthCode(authUrl);
         
         Console.WriteLine();
